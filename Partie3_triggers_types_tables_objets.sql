@@ -474,3 +474,20 @@ ORDER BY TRIGGER_NAME;
 -- DROP TYPE T_FILM_OBJ FORCE;
 -- DROP TYPE T_ADRESSE_OBJ FORCE;
 -- ============================================================================
+
+
+-- TEST DU TRIGGER TRG_PAYMENT_AUDIT
+-- L'augmentation de 10 USD fait dépasser le seuil de 5 USD.
+UPDATE PAYMENT
+SET AMOUNT = AMOUNT + 10
+WHERE PAYMENT_ID = 1;
+
+-- Vérifier l'événement UPDATE enregistré dans la table d'audit.
+SELECT ID_LOG, TABLE_CIBLE, OPERATION, DETAIL, UTILISATEUR, DATE_ACTION
+FROM AUDIT_SAKILA_LOG
+WHERE TABLE_CIBLE = 'PAYMENT'
+  AND OPERATION = 'UPDATE'
+ORDER BY ID_LOG DESC;
+
+-- Annuler la modification du paiement et la ligne d'audit.
+ROLLBACK;

@@ -1,9 +1,5 @@
--- ============================================================================
 -- PROJET SAKILA - PARTIE 3 : TRIGGERS, TYPES OBJETS ET TABLES OBJETS
 -- Réalisé par : Rania SRIR
--- Connexion Oracle : SAKILA_XE (schéma propriétaire SAKILA)
--- ============================================================================
--- Le script reprend les créations, tests et requêtes de vérification réalisés.
 -- Pour rejouer le script, exécuter d'abord la section Nettoyage commentée à la fin.
 -- Les erreurs ORA-20001, ORA-20002 et ORA-20003 des tests sont attendues.
 

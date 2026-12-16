@@ -150,13 +150,12 @@ def main() -> int:
                 contenu=donnees,
                 nouvel_id=id_out,
             )
-            id = id_out.getvalue()[0]
+            nouvel_id = id_out.getvalue()[0]
             conn.commit()
-            print(f"Insere : ID={nouvel}, FILM_ID={film_id}, {taille_source} octets")
+            print(f"Insere : ID={nouvel_id}, FILM_ID={film_id}, {taille_source} octets")
 
             # --- Relecture : lob.read() lit tout le BLOB
-            cur.execute("SELECT contenu FROM film_medias WHERE id = :id",
-                        id=nouvel)
+            cur.execute("SELECT contenu FROM film_medias WHERE id = :id", id=nouvel_id)
             lob = cur.fetchone()[0]
             relu = lob.read()
             sortie.write_bytes(relu)

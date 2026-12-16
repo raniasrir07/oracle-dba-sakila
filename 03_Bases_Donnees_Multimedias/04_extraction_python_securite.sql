@@ -177,19 +177,22 @@ if __name__ == "__main__":
 -- ====================================================================
 -- PARTIE 3 : SECURISATION PAR ROLES (MOINDRE PRIVILEGE)
 -- ====================================================================
--- ===== 1) En SYSTEM : comptes et roles ==============================
+-- ===== 1) En SYS / DBA (conteneur XEPDB1) ===========================
 ALTER SESSION SET CONTAINER = XEPDB1;
-CREATE ROLE ROLE_LECTEUR_MEDIA;
-CREATE ROLE ROLE_GESTION_MEDIA;
 
-CREATE USER LECTEUR1 IDENTIFIED BY "Lecteur#2026" QUOTA 0 ON USERS;
-CREATE USER GESTION1 IDENTIFIED BY "Gestion#2026" QUOTA 0 ON USERS;
-GRANT CREATE SESSION TO LECTEUR1, GESTION1;   -- seul privilege systeme
+-- Créer les rôles uniquement s'ils n'existent pas encore :
+-- CREATE ROLE ROLE_LECTEUR_MEDIA;
+-- CREATE ROLE ROLE_GESTION_MEDIA;
 
-GRANT ROLE_LECTEUR_MEDIA TO LECTEUR1;
-GRANT ROLE_GESTION_MEDIA TO GESTION1;
+CREATE USER LECTEUR2 IDENTIFIED BY "ASMA" QUOTA 0 ON USERS;
+CREATE USER GESTION2 IDENTIFIED BY "ASMA" QUOTA 0 ON USERS;
+GRANT CREATE SESSION TO LECTEUR2, GESTION2;   -- seul privilege systeme
+
+GRANT ROLE_LECTEUR_MEDIA TO LECTEUR2;
+GRANT ROLE_GESTION_MEDIA TO GESTION2;
 
 -- ===== 2) En SAKILA (proprietaire) : droits sur objets ==============
+-- (Si deja accordes aux roles, ces commandes restent idempotentes)
 GRANT SELECT  ON V_CATALOGUE_FILMS   TO ROLE_LECTEUR_MEDIA;
 GRANT SELECT  ON V_CATALOGUE_FILMS   TO ROLE_GESTION_MEDIA;
 GRANT EXECUTE ON CHARGER_MEDIA_FILM  TO ROLE_GESTION_MEDIA;
@@ -200,24 +203,28 @@ GRANT EXECUTE ON CHARGER_MEDIA_FILM  TO ROLE_GESTION_MEDIA;
 SELECT grantee, table_name, privilege
   FROM dba_tab_privs
  WHERE owner = 'SAKILA'
-   AND grantee IN ('ROLE_LECTEUR_MEDIA','ROLE_GESTION_MEDIA','LECTEUR1','GESTION1')
+   AND grantee IN ('ROLE_LECTEUR_MEDIA','ROLE_GESTION_MEDIA','LECTEUR2','GESTION2')
  ORDER BY grantee, table_name;
--- Attendu : 3 lignes, aucune sur FILM_MEDIAS.
+-- Attendu : 3 lignes (uniquement sur les roles), aucune sur FILM_MEDIAS.
 
 -- ===== 4) Preuves ===================================================
--- ---- Connecte en LECTEUR1 ----
+-- ---- Connecte en LECTEUR2 ----
 SELECT COUNT(*) FROM SAKILA.V_CATALOGUE_FILMS;          -- OK
 SELECT COUNT(*) FROM SAKILA.FILM_MEDIAS;                -- ORA-00942: table or view does not exist
 BEGIN SAKILA.CHARGER_MEDIA_FILM('affiche_sakila.png','image/png','IMAGE',1); END;  -- PLS-00201: identifier 'SAKILA.CHARGER_MEDIA_FILM' must be declared
 /
 
--- ---- Connecte en GESTION1 ----
+-- ---- Connecte en GESTION2 ----
 SELECT COUNT(*) FROM SAKILA.V_CATALOGUE_FILMS;          -- OK
 BEGIN SAKILA.CHARGER_MEDIA_FILM('affiche_sakila.png','image/png','IMAGE',1); END;  -- OK
 /
 ROLLBACK;   -- la procedure ne fait pas de COMMIT : on annule le doublon de test
-DELETE FROM SAKILA.FILM_MEDIAS WHERE id = 1;      -- ORA-00942: table or view does not exist
+DELETE FROM SAKILA.FILM_MEDIAS WHERE id = 1;            -- ORA-00942: table or view does not exist
 
--- Nettoyage eventuel (DBA) :
--- DROP USER LECTEUR1 CASCADE; DROP USER GESTION1 CASCADE;
+-- ===== 5) Nettoyage eventuel (DBA) ==================================
+-- DROP USER LECTEUR2 CASCADE;
+-- DROP USER GESTION2 CASCADE;
+-- (Ne supprimer les roles que si LECTEUR1 et GESTION1 ont aussi ete supprimes)
+-- DROP ROLE ROLE_LECTEUR_MEDIA;
+-- DROP ROLE ROLE_GESTION_MEDIA;
 -- DROP ROLE ROLE_LECTEUR_MEDIA; DROP ROLE ROLE_GESTION_MEDIA;

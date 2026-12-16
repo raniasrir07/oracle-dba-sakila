@@ -1,0 +1,10 @@
+-- ====================================================================
+-- PROJET SAKILA : Bases de données multimédias avec Oracle
+-- SOUS-PARTIE 4 : Extraction UTL_FILE, Python oracledb & Sécurité Médias
+-- STATUT        : [EN ATTENTE DE DÉPÔT]
+-- ====================================================================
+-- Ce fichier sera complété prochainement avec :
+--   1. Procédure EXTRAIRE_MEDIA_FILM(p_id, p_fichier) via UTL_FILE et DBMS_LOB.READ.
+--   2. Script Python (python-oracledb) : insertion binaire et relecture depuis Oracle.
+--   3. Rôles ROLE_LECTEUR_MEDIA / ROLE_GESTION_MEDIA, accès via V_CATALOGUE_FILMS
+--      et CHARGER_MEDIA_FILM (sans accès direct à FILM_MEDIAS : ORA-00942, PLS-00201).

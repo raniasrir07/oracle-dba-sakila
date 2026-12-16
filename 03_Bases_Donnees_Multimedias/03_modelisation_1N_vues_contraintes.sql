@@ -1,0 +1,11 @@
+-- ====================================================================
+-- PROJET SAKILA : Bases de données multimédias avec Oracle
+-- SOUS-PARTIE 3 : Modélisation FILM 1-N FILM_MEDIAS, Vues & Contraintes ORA-
+-- STATUT        : [EN ATTENTE DE DÉPÔT]
+-- ====================================================================
+-- Ce fichier sera complété prochainement avec :
+--   1. Ajout de film_id sur FILM_MEDIAS, rattachement au film 1 (ACADEMY DINOSAUR)
+--      puis contrainte NOT NULL et clé étrangère fk_fmedias_film.
+--   2. Mise à jour de CHARGER_MEDIA_FILM avec p_film_id.
+--   3. Vue V_CATALOGUE_FILMS (sans la colonne BLOB) et statistiques GROUP BY.
+--   4. Tests des erreurs d'intégrité : ORA-02291, ORA-02292, ORA-02290, ORA-01400.

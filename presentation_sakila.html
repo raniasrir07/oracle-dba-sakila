@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Projet Sakila — Architecture Oracle, PL/SQL &amp; Multimédia</title>
+<style>
+  :root {
+    --bg: #F4F7FB;
+    --surface: #FFFFFF;
+    --surface-soft: #F8FAFC;
+    --navy: #0F2744;
+    --blue: #1D4ED8;
+    --blue-soft: #EFF6FF;
+    --teal: #0F766E;
+    --teal-soft: #F0FDFA;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --crimson: #B91C1C;
+    --crimson-soft: #FEF2F2;
+    --text: #1E293B;
+    --muted: #64748B;
+    --border: #CBD5E1;
+    --border-light: #E2E8F0;
+    --shadow: 0 10px 30px rgba(15, 39, 68, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Calibri, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  /* Stage & Slide Deck */
+  .deck-wrapper {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px 64px 20px;
+  }
+
+  .slide {
+    display: none;
+    width: 100%;
+    max-width: 1200px;
+    height: 100%;
+    max-height: 675px;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 34px 44px 30px 44px;
+    position: relative;
+    overflow: hidden;
+    flex-direction: column;
+    justify-content: space-between;
+    animation: fadeSlide 0.25s ease-out;
+  }
+
+  .slide.active { display: flex; }
+
+  @keyframes fadeSlide {
+    from { transform: translateY(4px); }
+    to { transform: translateY(0); }
+  }
+
+  /* Top subtle accent bar */
+  .slide::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--navy) 0%, var(--blue) 55%, var(--teal) 100%);
+  }
+
+  /* Header inside slide */
+  .slide-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    border-bottom: 1.5px solid var(--border-light);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .kicker.teal { color: var(--teal); background: var(--teal-soft); }
+  .kicker.amber { color: var(--amber); background: var(--amber-soft); }
+  .kicker.crimson { color: var(--crimson); background: var(--crimson-soft); }
+
+  h1 {
+    font-size: 36px;
+    line-height: 1.15;
+    color: var(--navy);
+    font-weight: 800;
+  }
+
+  h2 {
+    font-size: 24px;
+    line-height: 1.2;
+    color: var(--navy);
+    font-weight: 700;
+  }
+
+  .subtitle {
+    font-size: 14.5px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .slide-num-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    padding: 5px 11px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .slide-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    border-top: 1px solid var(--border-light);
+    padding-top: 9px;
+    margin-top: 10px;
+  }
+
+  /* Grids & Cards */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  .card {
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 15px 17px;
+  }
+  .card.white { background: var(--surface); border-color: var(--border); }
+  .card.accent-blue { border-top: 3.5px solid var(--blue); }
+  .card.accent-teal { border-top: 3.5px solid var(--teal); }
+  .card.accent-amber { border-top: 3.5px solid var(--amber); }
+  .card.accent-navy { border-top: 3.5px solid var(--navy); }
+
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card p, .card li {
+    font-size: 13px;
+    line-height: 1.45;
+    color: #334155;
+  }
+
+  .card ul {
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11.8px;
+    background: #E2E8F0;
+    color: #0F172A;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .tag-ok { background: #DCFCE7; color: #166534; }
+  .tag-wip { background: #FEF3C7; color: #92400E; }
+  .tag-ora { background: #FEE2E2; color: #991B1B; }
+  .tag-blue { background: #DBEAFE; color: #1E40AF; }
+
+  /* Cover Hero */
+  .cover-layout {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 24px;
+    align-items: center;
+    height: 100%;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .kpi-box {
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .kpi-val { font-size: 21px; font-weight: 800; color: var(--navy); }
+  .kpi-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .module-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .module-pill.teal { border-left-color: var(--teal); }
+  .module-pill.amber { border-left-color: var(--amber); }
+
+  .pill-num {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    background: var(--navy);
+    color: #FFF;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    background: var(--surface);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+  }
+  th {
+    background: var(--navy);
+    color: #FFFFFF;
+    text-align: left;
+    padding: 8px 11px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  td {
+    padding: 7px 11px;
+    border-top: 1px solid var(--border-light);
+    vertical-align: top;
+    line-height: 1.38;
+  }
+  tr:nth-child(even) td { background: #F8FAFC; }
+
+  /* Diagram container */
+  .diagram-box {
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+
+  /* Bottom Navigation Controls */
+  .nav-bar {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 20px rgba(15, 39, 68, 0.12);
+    border-radius: 999px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 100;
+  }
+
+  .nav-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--navy);
+    font-weight: 600;
+    font-size: 12.5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover:not(:disabled) { background: var(--navy); color: #FFF; border-color: var(--navy); }
+  .nav-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .dots { display: flex; gap: 5px; padding: 0 4px; }
+  .dot {
+    width: 24px; height: 24px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dot.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+    @top-left { content: ""; }
+    @top-right { content: ""; }
+    @bottom-left { content: ""; }
+    @bottom-right { content: ""; }
+  }
+
+  @media print {
+    html, body { height: auto; overflow: visible; background: #FFF; }
+    * { animation: none !important; transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .deck-wrapper { display: block; height: auto; padding: 0; }
+    .slide {
+      display: flex !important;
+      opacity: 1 !important;
+      page-break-after: always;
+      break-after: page;
+      box-shadow: none;
+      border: 1px solid #CBD5E1;
+      max-width: none;
+      width: 100%;
+      height: 184mm;
+      margin-bottom: 6mm;
+    }
+    .slide:last-of-type { page-break-after: auto; break-after: auto; }
+    .nav-bar { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck-wrapper">
+
+  <!-- ==================== SLIDE 1 : COUVERTURE ==================== -->
+  <section class="slide active" data-title="Présentation Générale">
+    <div class="slide-body">
+      <div class="cover-layout">
+        <div>
+          <span class="kicker">ENSA Kénitra · Génie Informatique (CI2) · S7</span>
+          <h1 style="margin-top:8px;">Projet Base de Données<br><span style="color:var(--blue);">SAKILA sous Oracle 21c XE</span></h1>
+          <p class="subtitle" style="font-size:15.5px; margin-top:12px; line-height:1.5; color:#334155;">
+            Administration, Sécurisation, Ingénierie PL/SQL / Objets et Stockage Multimédia sur une base opérationnelle de gestion de vidéothèque.
+          </p>
+
+          <div class="kpi-row">
+            <div class="kpi-box">
+              <div class="kpi-val">16</div>
+              <div class="kpi-lbl">Tables métier Sakila</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">3 Modules</div>
+              <div class="kpi-lbl">DBA · PL/SQL · Multimédia</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">4 Membres</div>
+              <div class="kpi-lbl">Équipe &amp; GitHub unifié</div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; font-size:12.5px; color:var(--muted);">
+            <strong>Environnement :</strong> Oracle Database 21c Express Edition (Docker <code>oracle-xe</code> · PDB <code>XEPDB1</code>) · Oracle SQL Developer · Dépôt GitHub <code>raniasrir07/oracle-dba-sakila</code>
+          </div>
+        </div>
+
+        <div>
+          <div class="module-pill">
+            <div class="pill-num">1</div>
+            <div>
+              <div style="font-weight:700; color:var(--navy); font-size:14px;">Administration &amp; Sécurité (DBA) <span class="tag tag-ok">4/4 ✅</span></div>
+              <div style="font-size:12px; color:var(--muted);">Tablespaces, profils, privilèges, rôles, synonymes, RLS <code>SYS_CONTEXT</code> et audit.</div>
+            </div>
+          </div>
+          <div class="module-pill teal">
+            <div class="pill-num" style="background:var(--teal);">2</div>
+            <div>
+              <div style="font-weight:700; color:var(--navy); font-size:14px;">PL/SQL, Triggers &amp; Objets <span class="tag tag-ok">4/4 ✅</span></div>
+              <div style="font-size:12px; color:var(--muted);">SQL avancé, curseurs/package, triggers d'audit, types/tables objets et collections.</div>
+            </div>
+          </div>
+          <div class="module-pill amber">
+            <div class="pill-num" style="background:var(--amber);">3</div>
+            <div>
+              <div style="font-weight:700; color:var(--navy); font-size:14px;">Bases de Données Multimédias <span class="tag tag-ok">4/4 ✅</span></div>
+              <div style="font-size:12px; color:var(--muted);"><code>MEDIA_DIR</code>, <code>BFILE</code>, <code>BLOB SecureFiles</code>, modélisation 1—N, extraction <code>UTL_FILE</code>, Python <code>oracledb</code> &amp; rôles.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Projet Sakila · Oracle Database 21c XE (XEPDB1)</span>
+      <span>Navigation : ← / → ou boutons en bas</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2 : PROBLÉMATIQUE & STRUCTURE SAKILA ==================== -->
+  <section class="slide" data-title="Problématique &amp; Base Sakila">
+    <div class="slide-head">
+      <div>
+        <span class="kicker">Vue d'ensemble</span>
+        <h2>Problématique &amp; Constitution de la Base Sakila</h2>
+      </div>
+      <div class="slide-num-badge">Slide 2 / 7</div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-3">
+        <div class="card accent-blue">
+          <div class="card-title">🔒 Problématique 1 — Sécurité</div>
+          <p>À l'état brut, un seul schéma détient toutes les données. Comment isoler les caissiers, déléguer sans danger, et empêcher un caissier (<code>MIKE</code>) de voir les locations de ses collègues ?</p>
+        </div>
+        <div class="card accent-teal">
+          <div class="card-title">⚙️ Problématique 2 — Logique Métier</div>
+          <p>Comment automatiser les calculs, bloquer les hausses abusives ou clients inactifs côté SGBD, tracer chaque modification, et structurer les données en objets Oracle ?</p>
+        </div>
+        <div class="card accent-amber">
+          <div class="card-title">🖼️ Problématique 3 — Médias</div>
+          <p>Comment associer de vrais fichiers binaires (affiches <code>.png</code>, fiches <code>.pdf</code>) aux films sans perdre la sécurité transactionnelle (<code>ROLLBACK</code>) ni dépendre d'un simple lien disque ?</p>
+        </div>
+      </div>
+
+      <div class="diagram-box">
+        <div style="font-size:13px; font-weight:700; color:var(--navy); margin-bottom:10px;">
+          Architecture des 16 tables Sakila déployées sous <code>SAKILA @ XEPDB1</code> (1 000 films · 16 044 locations · 16 049 paiements)
+        </div>
+        <div class="grid-3">
+          <div class="card white">
+            <div class="card-title" style="font-size:13px; color:var(--blue);">1. Catalogue &amp; Casting (7 tables)</div>
+            <ul>
+              <li><code>FILM</code> (1 000 films, tarifs, durées)</li>
+              <li><code>ACTOR</code> &amp; <code>FILM_ACTOR</code></li>
+              <li><code>CATEGORY</code> &amp; <code>FILM_CATEGORY</code></li>
+              <li><code>LANGUAGE</code> &amp; <code>FILM_TEXT</code></li>
+            </ul>
+          </div>
+          <div class="card white">
+            <div class="card-title" style="font-size:13px; color:var(--teal);">2. Magasins &amp; Clients (7 tables)</div>
+            <ul>
+              <li><code>STORE</code> &amp; <code>STAFF</code> (caissiers Mike / Jon)</li>
+              <li><code>INVENTORY</code> (exemplaires DVD)</li>
+              <li><code>CUSTOMER</code> (clients actifs / inactifs)</li>
+              <li><code>ADDRESS</code> · <code>CITY</code> · <code>COUNTRY</code></li>
+            </ul>
+          </div>
+          <div class="card white">
+            <div class="card-title" style="font-size:13px; color:var(--amber);">3. Flux &amp; Extension Média</div>
+            <ul>
+              <li><code>RENTAL</code> (16 044 locations)</li>
+              <li><code>PAYMENT</code> (16 049 paiements)</li>
+              <li><strong>+ Extensions :</strong> <code>AUDIT_SAKILA_LOG</code>, tables objets, <code>FILM_MEDIAS</code> (<code>BLOB</code>), <code>FILM_MEDIAS_EXT</code> (<code>BFILE</code>)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span>1. Contexte &amp; Base Sakila</span>
+      <span>Toutes les requêtes du projet opèrent sur ces données réelles sans les altérer (ROLLBACK sur tests)</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3 : PARTIE 1 DBA ==================== -->
+  <section class="slide" data-title="Module 1 : DBA &amp; Sécurité">
+    <div class="slide-head">
+      <div>
+        <span class="kicker">Module 1 · 4/4 Sous-parties terminées ✅</span>
+        <h2>Administration &amp; Sécurité Oracle (DBA)</h2>
+      </div>
+      <div class="slide-num-badge">Slide 3 / 7</div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-4">
+        <div class="card accent-navy">
+          <div class="card-title">1.1 Stockage &amp; Profils</div>
+          <ul>
+            <li>Tablespace <code>TBS_SAKILA_DATA</code> (50M autoextend) &amp; quota.</li>
+            <li>Comptes <code>SAKILA_ADMIN</code>, <code>STAFF_MIKE</code> (expiré), <code>STAFF_JON</code> (verrouillé).</li>
+            <li>Profil <code>PROF_SAKILA</code> (3 tentatives).</li>
+            <li>Preuves : <code>ORA-01045</code>, <code>ORA-01950</code>, <code>ORA-28000/28001</code>.</li>
+          </ul>
+        </div>
+        <div class="card accent-blue">
+          <div class="card-title">1.2 Privilèges &amp; Délégation</div>
+          <ul>
+            <li>Droits objets vs système, granularité colonne : <code>UPDATE (EMAIL, ACTIVE)</code> sur <code>CUSTOMER</code>.</li>
+            <li><code>WITH GRANT OPTION</code> (révocation en cascade sur <code>PAYMENT</code>).</li>
+            <li><code>WITH ADMIN OPTION</code> (non-cascade sur <code>CREATE TABLE</code>).</li>
+          </ul>
+        </div>
+        <div class="card accent-teal">
+          <div class="card-title">1.3 Rôles &amp; Vues</div>
+          <ul>
+            <li>3 rôles : <code>ROLE_AGENT_LOCATION</code>, <code>ROLE_MANAGER</code>, <code>ROLE_ADMIN_SAKILA</code>.</li>
+            <li><code>SESSION_ROLES</code> &amp; <code>SESSION_PRIVS</code>.</li>
+            <li>Piège <em>Definer's Rights</em> : <code>V_STAT_PAIEMENTS</code> échoue via rôle (<code>ORA-01031</code>) puis réussit avec droit direct.</li>
+          </ul>
+        </div>
+        <div class="card accent-amber">
+          <div class="card-title">1.4 Synonymes, RLS &amp; Audit</div>
+          <ul>
+            <li><strong>16 synonymes publics</strong> masquant <code>SAKILA.</code></li>
+            <li>Vue filtrante <code>V_MES_LOCATIONS</code> avec <code>SYS_CONTEXT</code>.</li>
+            <li>Isolation : <code>MIKE</code> voit <strong>8 040</strong> lignes (<code>STAFF_ID=1</code>), <code>SYSTEM</code> en voit <strong>0</strong>.</li>
+            <li>Audit unifié <code>UNION ALL</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="diagram-box" style="padding:10px 16px;">
+        <svg viewBox="0 0 1000 105" width="100%" height="92" aria-label="Flux sécurité DBA">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 z" fill="#1D4ED8" />
+            </marker>
+          </defs>
+          <rect x="8" y="18" width="210" height="68" rx="10" fill="#FFFFFF" stroke="#0F2744" stroke-width="1.8"/>
+          <text x="113" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#0F2744">1. Identité &amp; Stockage</text>
+          <text x="113" y="65" text-anchor="middle" font-size="11.5" fill="#475569">TBS_SAKILA_DATA + PROF_SAKILA</text>
+
+          <line x1="222" y1="52" x2="262" y2="52" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="266" y="18" width="210" height="68" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8"/>
+          <text x="371" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">2. Droits Granulaires</text>
+          <text x="371" y="65" text-anchor="middle" font-size="11.5" fill="#475569">Colonnes + GRANT / ADMIN OPTION</text>
+
+          <line x1="480" y1="52" x2="520" y2="52" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="524" y="18" width="210" height="68" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+          <text x="629" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#0F766E">3. Rôles Métiers</text>
+          <text x="629" y="65" text-anchor="middle" font-size="11.5" fill="#475569">Agent · Manager · Definer's Rights</text>
+
+          <line x1="738" y1="52" x2="778" y2="52" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="782" y="18" width="210" height="68" rx="10" fill="#EFF6FF" stroke="#0F2744" stroke-width="2"/>
+          <text x="887" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#0F2744">4. RLS &amp; Audit Global</text>
+          <text x="887" y="65" text-anchor="middle" font-size="11.5" fill="#1E40AF">16 Synonymes · V_MES_LOCATIONS</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span>Dossier GitHub : <code>01_DBA_Administration_Securite/</code></span>
+      <span>Principe appliqué : moindre privilège et cloisonnement des données par session</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4 : PARTIE 2 PL/SQL & OBJETS ==================== -->
+  <section class="slide" data-title="Module 2 : PL/SQL &amp; Objets">
+    <div class="slide-head">
+      <div>
+        <span class="kicker teal">Module 2 · 4/4 Sous-parties terminées ✅</span>
+        <h2>Ingénierie PL/SQL, Triggers &amp; Modèle Objet</h2>
+      </div>
+      <div class="slide-num-badge">Slide 4 / 7</div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card accent-blue">
+          <div class="card-title">2.1 SQL Avancé &amp; Bases PL/SQL <span class="tag tag-ok">SQL/PLSQL</span></div>
+          <ul>
+            <li>Top 10 films loués, CA par catégorie/magasin, films jamais loués (<code>NOT EXISTS</code>), acteurs &gt; 30 films (<code>HAVING</code>), retards.</li>
+            <li>Variables <code>%TYPE</code> / <code>%ROWTYPE</code>, <code>SELECT INTO</code> &amp; exceptions, classification <code>IF/CASE</code> (Bronze / Argent / Or), boucles mensuelles.</li>
+          </ul>
+        </div>
+        <div class="card accent-teal">
+          <div class="card-title">2.2 Curseurs, Fonctions &amp; Package <span class="tag tag-ok">PKG_LOCATION</span></div>
+          <ul>
+            <li>Sauvegardes <code>RENTAL_SAUV</code> &amp; <code>PAYMENT_SAUV</code> avant tests.</li>
+            <li>3 fonctions : <code>f_total_client</code>, <code>f_copies_disponibles</code>, <code>f_jours_retard</code>.</li>
+            <li>2 procédures : <code>p_louer_film</code>, <code>p_augmenter_tarif</code> regroupées dans le package <code>PKG_LOCATION</code> (sans <code>COMMIT</code> interne).</li>
+          </ul>
+        </div>
+        <div class="card accent-navy">
+          <div class="card-title">2.3 Triggers, Types &amp; Tables Objets <span class="tag tag-ok">6 Triggers ENABLED</span></div>
+          <ul>
+            <li><strong>4 triggers sur <code>FILM</code></strong> prouvant l'ordre <code>BEFORE ORDRE → BEFORE LIGNE → AFTER LIGNE → AFTER ORDRE</code> + blocages <code>ORA-20001</code> (tarif &lt; 0) et <code>ORA-20002</code> (hausse &gt; 50 %).</li>
+            <li>Audit automatique dans <code>AUDIT_SAKILA_LOG</code> + <code>TRG_PAYMENT_AUDIT</code> (<code>WHEN &gt; 5</code>).</li>
+            <li>Types <code>T_ADRESSE_OBJ</code>, <code>T_CLIENT_OBJ</code>, <code>T_FILM_OBJ</code>, <code>T_LOCATION_OBJ</code> ; tables <code>CLIENTS_OBJ</code> (12 lignes), <code>FILMS_OBJ</code>, <code>LOCATIONS_OBJ</code> (<code>REF</code>/<code>DEREF</code>) + <code>TRG_LOC_OBJ_CONTROLE</code> (<code>ORA-20003</code> si client inactif).</li>
+          </ul>
+        </div>
+        <div class="card accent-amber">
+          <div class="card-title">2.4 Collections Oracle <span class="tag tag-ok">VARRAY &amp; TABLE</span></div>
+          <ul>
+            <li><code>VARRAY</code> borné à 4 éléments : <code>T_FEATURES</code> dans <code>FILM_VA</code> (<em>Trailers, Commentaries, Deleted Scenes, Behind the Scenes</em>).</li>
+            <li><code>NESTED TABLE</code> : <code>T_ACTEUR</code> &amp; <code>T_ACTEURS</code> imbriquée dans <code>FILM_CASTING</code>.</li>
+            <li>Exploitation avec les méthodes PL/SQL (<code>COUNT</code>, <code>FIRST</code>, <code>LAST</code>, <code>EXTEND</code>, <code>TABLE()</code>).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span>Dossier GitHub : <code>02_PLSQL_et_Objets/</code></span>
+      <span>Tous les tests DML terminés par <code>ROLLBACK</code> pour préserver les données Sakila</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5 : PARTIE 3 MULTIMÉDIA ==================== -->
+  <section class="slide" data-title="Module 3 : Multimédia Oracle">
+    <div class="slide-head">
+      <div>
+        <span class="kicker amber">Module 3 · 4/4 Sous-parties terminées ✅</span>
+        <h2>Bases de Données Multimédias (BFILE &amp; BLOB SecureFiles)</h2>
+      </div>
+      <div class="slide-num-badge">Slide 5 / 7</div>
+    </div>
+
+    <div class="slide-body">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:15%;">Sous-partie</th>
+            <th style="width:32%;">Objet &amp; Périmètre</th>
+            <th style="width:39%;">Preuves techniques &amp; Chiffres clés</th>
+            <th style="width:14%;">Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>3.1 Types &amp; BFILE</strong></td>
+            <td><code>MEDIA_DIR</code> (<code>/opt/oracle/tp_media</code>), tables <code>FILM_MEDIAS_EXT</code> (<code>BFILE</code>) et <code>FILM_MEDIAS</code> (<code>BLOB</code>)</td>
+            <td><code>BFILENAME</code> sur <code>affiche_sakila.png</code> &amp; <code>fiche_film.pdf</code> ; <code>USER_LOBS</code> confirme <code>SECUREFILE = YES</code></td>
+            <td><span class="tag tag-ok">Terminé ✅</span></td>
+          </tr>
+          <tr>
+            <td><strong>3.2 Stockage BLOB</strong></td>
+            <td>Procédure <code>CHARGER_MEDIA_FILM</code> (sans <code>COMMIT</code>), 3 états &amp; signatures binaires</td>
+            <td>PNG : <code>2 308 379</code> o (<code>89504E470D0A1A0A</code>) · PDF : <code>3 479 708</code> o (<code>255044462D312E34</code>) · <code>ROLLBACK</code> (4→5→4) · Disque absent : BFILE <code>ORA-22288</code> vs BLOB intact</td>
+            <td><span class="tag tag-ok">Terminé ✅</span></td>
+          </tr>
+          <tr>
+            <td><strong>3.3 Modèle 1—N</strong></td>
+            <td>Lien <code>FILM 1—N FILM_MEDIAS</code>, vue <code>V_CATALOGUE_FILMS</code> &amp; requêtes <code>GROUP BY</code></td>
+            <td>Contraintes d'intégrité : <code>ORA-02291</code>, <code>ORA-02292</code>, <code>ORA-02290</code>, <code>ORA-01400</code></td>
+            <td><span class="tag tag-ok">Terminé ✅</span></td>
+          </tr>
+          <tr>
+            <td><strong>3.4 Python &amp; Droits</strong></td>
+            <td>Extraction <code>UTL_FILE</code>, client Python <code>oracledb</code> &amp; rôles médias</td>
+            <td>Streaming 32 767 o, <code>ROLE_LECTEUR_MEDIA</code> / <code>ROLE_GESTION_MEDIA</code>, blocages <code>ORA-00942</code> / <code>PLS-00201</code></td>
+            <td><span class="tag tag-ok">Terminé ✅</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-2">
+        <div class="card white">
+          <div class="card-title">📌 Cycle de chargement BLOB déjà opérationnel</div>
+          <p><code>EMPTY_BLOB()</code> → <code>RETURNING contenu INTO v_dst</code> → <code>DBMS_LOB.FILEOPEN</code> → <code>LOADBLOBFROMFILE</code> → <code>FILECLOSE</code> → <code>COMMIT</code>/<code>ROLLBACK</code> contrôlé par l'appelant.</p>
+        </div>
+        <div class="card white">
+          <div class="card-title">🎬 Restitution complète vérifiée</div>
+          <p>Export direct depuis SQL Developer (<code>Modifier la valeur → Télécharger</code>) des médias d'<em>Academy Dinosaur</em> (<code>affiche_depuis_oracle.png</code> et <code>fiche_depuis_oracle.pdf</code>) sans perte d'octet.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span>Dossier GitHub : <code>03_Bases_Donnees_Multimedias/</code></span>
+      <span>Médias physiques restaurés dans <code>/opt/oracle/tp_media</code> prêts pour les parties 3.3 et 3.4</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6 : ARCHITECTURE GLOBALE ==================== -->
+  <section class="slide" data-title="Architecture &amp; Synergie">
+    <div class="slide-head">
+      <div>
+        <span class="kicker">Vision d'ensemble</span>
+        <h2>Synergie des 3 Modules sur une Base Unique</h2>
+      </div>
+      <div class="slide-num-badge">Slide 6 / 7</div>
+    </div>
+
+    <div class="slide-body">
+      <div class="diagram-box" style="padding:16px;">
+        <svg viewBox="0 0 1060 290" width="100%" height="260" aria-label="Architecture globale Sakila">
+          <defs>
+            <marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 z" fill="#475569" />
+            </marker>
+          </defs>
+
+          <!-- Central Sakila Core -->
+          <rect x="348" y="95" width="364" height="105" rx="14" fill="#0F2744" />
+          <text x="530" y="130" text-anchor="middle" font-size="16" font-weight="800" fill="#FFFFFF">BASE ORACLE SAKILA (XEPDB1)</text>
+          <text x="530" y="154" text-anchor="middle" font-size="11.5" fill="#BFDBFE">16 Tables · 1 000 Films · 16 044 Locations · 16 049 Paiements</text>
+          <text x="530" y="176" text-anchor="middle" font-size="11.2" fill="#E2E8F0">Conteneur Docker oracle-xe · SQL Developer</text>
+
+          <!-- Left: DBA -->
+          <rect x="18" y="25" width="280" height="240" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+          <text x="158" y="55" text-anchor="middle" font-size="14" font-weight="800" fill="#1E3A8A">MODULE 1 : SÉCURITÉ DBA</text>
+          <text x="34" y="84" font-size="11.8" fill="#1E293B">• TBS_SAKILA_DATA + PROF_SAKILA</text>
+          <text x="34" y="108" font-size="11.8" fill="#1E293B">• STAFF_MIKE, STAFF_JON, MANAGER1</text>
+          <text x="34" y="132" font-size="11.8" fill="#1E293B">• 3 Rôles + Definer's Rights</text>
+          <text x="34" y="156" font-size="11.8" fill="#1E293B">• 16 Synonymes publics</text>
+          <text x="34" y="180" font-size="11.8" fill="#1E293B">• RLS : V_MES_LOCATIONS (8 040 vs 0)</text>
+          <text x="34" y="204" font-size="11.8" fill="#1E293B">• Audit unifié UNION ALL</text>
+          <rect x="34" y="222" width="248" height="28" rx="6" fill="#DBEAFE"/>
+          <text x="158" y="240" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E40AF">Protège l'accès aux données</text>
+
+          <line x1="302" y1="148" x2="343" y2="148" stroke="#475569" stroke-width="2.2" marker-end="url(#arr2)"/>
+
+          <!-- Top: PL/SQL -->
+          <rect x="348" y="8" width="364" height="66" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="530" y="31" text-anchor="middle" font-size="13.5" font-weight="800" fill="#115E59">MODULE 2 : PL/SQL, TRIGGERS &amp; OBJETS</text>
+          <text x="530" y="53" text-anchor="middle" font-size="11" fill="#1E293B">PKG_LOCATION · 6 Triggers ENABLED · CLIENTS_OBJ / REF / VARRAY</text>
+          <line x1="530" y1="76" x2="530" y2="91" stroke="#475569" stroke-width="2" marker-end="url(#arr2)"/>
+
+          <!-- Bottom: Integrity -->
+          <rect x="348" y="218" width="364" height="60" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+          <text x="530" y="242" text-anchor="middle" font-size="13" font-weight="700" fill="#0F2744">Gouvernance GitHub &amp; Intégrité ACID</text>
+          <text x="530" y="262" text-anchor="middle" font-size="11" fill="#475569">Scripts modulaires + ROLLBACK systématique des jeux d'essai</text>
+          <line x1="530" y1="216" x2="530" y2="203" stroke="#475569" stroke-width="2" marker-end="url(#arr2)"/>
+
+          <!-- Right: Multimedia -->
+          <rect x="762" y="25" width="280" height="240" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+          <text x="902" y="55" text-anchor="middle" font-size="14" font-weight="800" fill="#92400E">MODULE 3 : MULTIMÉDIA</text>
+          <text x="778" y="84" font-size="11.8" fill="#1E293B">✅ MEDIA_DIR (/opt/oracle/tp_media)</text>
+          <text x="778" y="108" font-size="11.8" fill="#1E293B">✅ FILM_MEDIAS_EXT (BFILE)</text>
+          <text x="778" y="132" font-size="11.8" fill="#1E293B">✅ FILM_MEDIAS (BLOB SecureFiles)</text>
+          <text x="778" y="156" font-size="11.8" fill="#1E293B">✅ CHARGER_MEDIA_FILM + Hex</text>
+          <text x="778" y="180" font-size="11.8" fill="#1E293B">✅ Modélisation FILM 1—N &amp; Vues</text>
+          <text x="778" y="204" font-size="11.8" fill="#1E293B">✅ UTL_FILE + Python oracledb</text>
+          <rect x="778" y="222" width="248" height="28" rx="6" fill="#FEF3C7"/>
+          <text x="902" y="240" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400E">Enrichit les fiches films Sakila</text>
+
+          <line x1="758" y1="148" x2="717" y2="148" stroke="#475569" stroke-width="2.2" marker-end="url(#arr2)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span>Dépôt structuré : github.com/raniasrir07/oracle-dba-sakila</span>
+      <span>Architecture cohérente sans duplication ni altération des tables Sakila</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 7 : DÉMO LIVE BASE OPÉRATIONNELLE ==================== -->
+  <section class="slide" data-title="Démo Live &amp; Vérification">
+    <div class="slide-head">
+      <div>
+        <span class="kicker crimson">Démonstration en direct · Base 100 % opérationnelle</span>
+        <h2>Preuves Live sur SQL Developer &amp; Docker</h2>
+      </div>
+      <div class="slide-num-badge">Slide 7 / 7</div>
+    </div>
+
+    <div class="slide-body">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%;">Axe vérifié</th>
+            <th style="width:44%;">Requête / Action de démonstration en direct</th>
+            <th style="width:38%;">Résultat réel observé en base</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Sécurité &amp; RLS</strong></td>
+            <td><code>SELECT COUNT(*) FROM V_MES_LOCATIONS;</code> (sous <code>MIKE</code> vs <code>SYSTEM</code>) &amp; <code>DBA_ROLE_PRIVS</code></td>
+            <td><strong>8 040</strong> lignes pour <code>MIKE</code> (<code>STAFF_ID = 1</code> uniquement) · <strong>0</strong> pour <code>SYSTEM</code> · 16 synonymes actifs</td>
+          </tr>
+          <tr>
+            <td><strong>2. PL/SQL &amp; Package</strong></td>
+            <td><code>SELECT object_name, object_type, status FROM user_objects WHERE object_name IN ('PKG_LOCATION','CHARGER_MEDIA_FILM');</code></td>
+            <td>Objets compilés au statut <code>VALID</code> · fonctions et procédures prêtes à l'appel</td>
+          </tr>
+          <tr>
+            <td><strong>3. Triggers &amp; Objets</strong></td>
+            <td><code>SELECT trigger_name, status FROM user_triggers WHERE trigger_name LIKE 'TRG_%';</code> &amp; <code>SELECT COUNT(*) FROM CLIENTS_OBJ;</code></td>
+            <td><strong>6</strong> triggers <code>ENABLED</code> (4 sur <code>FILM</code>, 1 sur <code>PAYMENT</code>, 1 sur <code>LOCATIONS_OBJ</code>) · <strong>12</strong> clients objets</td>
+          </tr>
+          <tr>
+            <td><strong>4. Multimédia BLOB</strong></td>
+            <td><code>SELECT id, nom_fichier, DBMS_LOB.GETLENGTH(contenu), RAWTOHEX(DBMS_LOB.SUBSTR(contenu,8,1)) FROM film_medias;</code></td>
+            <td>ID 2 PNG : <code>2 308 379</code> o (<code>89504E470D0A1A0A</code>) · ID 3 PDF : <code>3 479 708</code> o (<code>255044462D312E34</code>) · <code>SECUREFILE = YES</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-3">
+        <div class="card white" style="border-left:4px solid var(--navy);">
+          <div class="card-title">✅ Code versionné</div>
+          <p>3 dossiers propres sur GitHub avec l'intégralité des scripts SQL reproductibles.</p>
+        </div>
+        <div class="card white" style="border-left:4px solid var(--teal);">
+          <div class="card-title">✅ Base prête en direct</div>
+          <p>Conteneur <code>oracle-xe</code> actif sur <code>XEPDB1</code>, médias restaurés dans <code>/opt/oracle/tp_media</code>.</p>
+        </div>
+        <div class="card white" style="border-left:4px solid var(--blue);">
+          <div class="card-title">🎯 Prochaine étape</div>
+          <p>Passage immédiat à <strong>SQL Developer</strong> pour exécuter les requêtes devant vous.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span>Merci pour votre attention — Place à la démonstration en direct sur SQL Developer</span>
+      <span>Projet Sakila · ENSA Kénitra CI2</span>
+    </div>
+  </section>
+
+</div>
+
+<!-- Navigation Bar -->
+<div class="nav-bar">
+  <button class="nav-btn" id="prevBtn" onclick="go(-1)">← Précédent</button>
+  <div class="dots" id="dots"></div>
+  <button class="nav-btn" id="nextBtn" onclick="go(1)">Suivant →</button>
+  <button class="nav-btn" onclick="window.print()" title="Imprimer ou exporter en PDF">PDF / Imprimer</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('dots');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  let idx = 0;
+
+  slides.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot' + (i === 0 ? ' active' : '');
+    b.textContent = i + 1;
+    b.title = s.dataset.title || `Slide ${i + 1}`;
+    b.onclick = () => show(i);
+    dotsWrap.appendChild(b);
+  });
+
+  function show(n) {
+    idx = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle('active', i === idx));
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === slides.length - 1;
+  }
+
+  function go(delta) { show(idx + delta); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault(); go(1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault(); go(-1);
+    } else if (e.key === 'Home') {
+      show(0);
+    } else if (e.key === 'End') {
+      show(slides.length - 1);
+    }
+  });
+
+  show(0);
+</script>
+
+</body>
+</html>

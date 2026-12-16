@@ -45,8 +45,8 @@ oracle-dba-sakila/
 | :--- | :--- | :--- | :---: |
 | **3.1** | [01_types_multimedias_directory_bfile.sql](./03_Bases_Donnees_Multimedias/01_types_multimedias_directory_bfile.sql) | Choix des types, `DIRECTORY MEDIA_DIR`, table `FILM_MEDIAS_EXT` (`BFILE`), `FILM_MEDIAS` (`BLOB` SecureFiles) et `USER_LOBS` *(Sophia YASSFOULI)* | ✅ |
 | **3.2** | [02_stockage_manipulation_blob.sql](./03_Bases_Donnees_Multimedias/02_stockage_manipulation_blob.sql) | Procédure `CHARGER_MEDIA_FILM` (sans `COMMIT`), 3 états (`NULL`/`VIDE`/`CHARGÉ`), signatures hexadécimales, preuve `ROLLBACK` et test `BFILE` vs `BLOB` *(Rania SRIR)* | ✅ |
-| **3.3** | [03_modelisation_1N_vues_contraintes.sql](./03_Bases_Donnees_Multimedias/03_modelisation_1N_vues_contraintes.sql) | Modélisation `FILM 1—N FILM_MEDIAS`, vue `V_CATALOGUE_FILMS`, statistiques `GROUP BY` et contraintes `ORA-02291`/`02292`/`02290`/`01400` | ⏳ À venir |
-| **3.4** | [04_extraction_python_securite.sql](./03_Bases_Donnees_Multimedias/04_extraction_python_securite.sql) | Extraction binaire `UTL_FILE`, script Python (`oracledb`) et sécurisation par rôles (`ROLE_LECTEUR_MEDIA`, `ROLE_GESTION_MEDIA`) | ⏳ À venir |
+| **3.3** | [03_modelisation_1N_vues_contraintes.sql](./03_Bases_Donnees_Multimedias/03_modelisation_1N_vues_contraintes.sql) | Modélisation `FILM 1—N FILM_MEDIAS`, vue `V_CATALOGUE_FILMS`, statistiques `GROUP BY` et contraintes `ORA-02291`/`02292`/`02290`/`01400` | ✅ |
+| **3.4** | [04_extraction_python_securite.sql](./03_Bases_Donnees_Multimedias/04_extraction_python_securite.sql) | Extraction binaire `UTL_FILE`, script Python (`oracledb`) et sécurisation par rôles (`ROLE_LECTEUR_MEDIA`, `ROLE_GESTION_MEDIA`) | ✅ |
 
 ---
 
